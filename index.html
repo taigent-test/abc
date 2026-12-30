@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.mainnet.minepi.com https://api2.mainnet.minepi.com; base-uri 'none'; form-action 'none'">
+<title>Pi Wallet Book</title>
+<style>
+:root{color-scheme:light;--bar:linear-gradient(90deg,#8a358f,#603e89,#364683);--bg:#f3f3f3;--card:#fff;--ink:#000;--mute:#737b8c;--tab:#88828b;--line:#e3e3e6;--main:#a34ea7;--on:#fff;--act:#ffa500;--btn:#d08400;--link:#0000ff;--bad:#b3261e}
+*{box-sizing:border-box}
+input[type=checkbox]{accent-color:var(--main)}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{background:var(--bar);color:#fff}
+header>div{max-width:1080px;margin:auto;padding:12px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 28px}
+nav{display:flex;gap:8px}
+nav button{background:none;border-color:transparent;color:#fff;font-weight:600;border-radius:22px;padding:0 16px}
+nav button[aria-pressed=true]{border-color:var(--act)}
+header :focus-visible{outline-color:#fff}
+header h1{margin:0;font-size:1.3rem;line-height:1.4}
+header small{font-size:.8rem;font-weight:400;margin-left:8px}
+main{max-width:1080px;margin:auto;padding:20px 20px 48px}
+h2{font-size:1rem;margin:0;padding-bottom:16px;border-bottom:2px solid var(--line);text-transform:uppercase;letter-spacing:.02em}
+form{display:flex;gap:8px}
+input,select,button{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:0 12px}
+form input{flex:1;min-width:0;border-radius:24px;padding:0 20px}
+form button{border-radius:24px!important;padding:0 20px}
+button{cursor:pointer}
+button.go{background:var(--main);color:var(--on);border-color:var(--main);font-weight:600}
+:focus-visible{outline:2px solid var(--main);outline-offset:2px}
+#saved{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#saved button{min-height:36px;font-size:.875rem;font-family:ui-monospace,monospace}
+#msg{margin:14px 0 0;color:var(--mute)}
+#msg.err{color:var(--bad)}
+.card{background:var(--card);border:1px solid var(--line);padding:24px;margin-top:20px}
+dl{margin:0 0 16px}
+dl div{display:flex;justify-content:space-between;gap:20px;padding:10px 0;border-bottom:1px solid var(--line)}
+dt{flex:none}
+dd{margin:0;text-align:right;overflow-wrap:anywhere;min-width:0;font-variant-numeric:tabular-nums}
+#bal{font-weight:700}
+#addr{font:.8125rem/1.7 ui-monospace,monospace}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.tabs{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 20px;padding:20px 24px}
+.tabs button{background:none;border:0;border-radius:0;padding:0;color:var(--tab);font-weight:600}
+.tabs button[aria-pressed=true]{color:var(--act)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.filters input[type=number]{width:130px}
+.filters label{display:flex;align-items:center;gap:8px;min-height:44px}
+.filters input[type=checkbox]{min-height:0;width:20px;height:20px}
+#count{color:var(--mute);font-size:.875rem;margin:6px 0}
+.link,a{color:var(--link);text-decoration:none}
+.link{background:none;border:0;padding:0;min-height:28px;font-size:.9rem}
+.link:hover,a:hover{text-decoration:underline}
+.pill{display:inline-block;background:var(--main);color:var(--on);border-radius:14px;padding:2px 12px;font-size:.78rem;font-weight:700;white-space:nowrap}
+.pager{display:flex;justify-content:flex-end;gap:8px;margin:12px 0}
+.pager button:disabled{opacity:.4;cursor:default}
+.pager button{min-height:36px;border-radius:18px;border-color:var(--act);color:var(--btn);background:none;padding:0 14px;font-size:.9rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th{text-align:left;color:#96a2b4;font-size:1rem;font-weight:600;padding:10px 12px 10px 0;border-bottom:2px solid var(--line)}
+td{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere;vertical-align:middle}
+.sub{color:var(--mute);font-size:.82rem;margin-top:2px}
+.sub .link{font-size:.82rem;min-height:24px}
+.sub .pill{font-size:.72rem;padding:1px 9px}
+time{display:block}
+#note{margin:0 0 20px;font-size:.875rem;font-weight:700;overflow-wrap:anywhere}
+tr.old td{opacity:.7}
+tr:not(.old)+tr.old{border-top:3px solid #8b8f99}
+button.pill{border:0;min-height:28px;padding:2px 12px}
+#lf{flex-wrap:wrap;align-items:end;gap:12px;margin-top:16px}
+#lf label{display:block;flex:1 1 130px;font-weight:600;font-size:.9rem}
+#lf input{display:block;width:100%;border-radius:8px;padding:0 12px;margin-top:4px;font-weight:400}
+#lmsg{margin:14px 0 0;color:var(--mute)}#lmsg.err{color:var(--bad)}
+#lout h2{display:flex;justify-content:space-between;align-items:center;gap:12px;text-transform:none}
+#lout h2 button{font-size:.9rem;font-weight:400}
+.win{color:#137a3f;font-weight:600}
+summary{cursor:pointer}
+time small{display:block;color:var(--mute)}
+.fail{color:var(--bad);font-weight:600}
+footer{margin-top:28px;color:var(--mute);font-size:.875rem}
+@media(max-width:759px){
+main{padding:16px 12px 40px}.card{padding:16px}
+.tabs{flex-wrap:nowrap!important;overflow-x:auto;gap:0 22px!important;padding:8px 16px!important}
+.tabs button{flex:none}
+thead{display:none}
+table,tbody{display:block}
+tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
+td{display:flex;gap:12px;border:0;padding:3px 0}
+td::before{content:attr(data-l);flex:0 0 88px;color:var(--mute)}
+td>span{min-width:0}
+}
+</style>
+</head>
+<body>
+<header><div><h1>Pi Wallet Book <small>unofficial</small></h1><nav id="nav"><button data-v="wallet">Wallet</button><button data-v="ops">Operations</button><button data-v="ledger">Analyze</button></nav></div></header>
+<main>
+<div id="vWallet">
+<form id="f">
+  <input id="q" aria-label="Public wallet address" placeholder="Wallet address (G… or M…)" autocomplete="off" autocapitalize="characters" spellcheck="false">
+  <button class="go">View</button>
+</form>
+<div id="saved"></div>
+<p id="msg" role="status">Paste a public wallet address starting with G or M.</p>
+
+<div id="wallet" hidden>
+  <section class="card">
+    <p id="note" hidden>NOTE: This view shows the parent address of the following sub-address:<br><span id="noteAddr"></span><br>Mux number: <span id="noteId"></span></p>
+    <h2>Account</h2>
+    <dl>
+      <div><dt>Public Key</dt><dd id="addr"></dd></div>
+      <div><dt>Home Domain</dt><dd id="dom"></dd></div>
+      <div><dt>Subentry Count</dt><dd id="sub"></dd></div>
+    </dl>
+    <div class="acts">
+      <button id="copy">Copy address</button>
+      <button id="save"></button>
+      <button id="reload">Reload</button>
+    </div>
+  </section>
+  <div class="card tabs" id="tabs">
+    <button data-t="balances">Balances</button>
+    <button data-t="payments">Payments</button>
+    <button data-t="offers">Offers</button>
+    <button data-t="trades">Trades</button>
+    <button data-t="effects">Effects</button>
+    <button data-t="operations">Operations</button>
+    <button data-t="transactions">Transactions</button>
+    <button data-t="signing">Signing</button>
+    <button data-t="flags">Flags</button>
+    <button data-t="data">Data</button>
+    <button data-t="locked">Locked Pi</button>
+  </div>
+  <section class="card">
+  <h2 id="head"></h2>
+  <div class="filters" id="filters">
+    <select id="dir" aria-label="Direction"><option value="">All</option><option value="in">Received</option><option value="out">Sent</option></select>
+    <input id="min" type="number" min="0" step="any" inputmode="decimal" placeholder="Min Pi" aria-label="Minimum Pi">
+    <select id="lim" aria-label="Rows per page"><option selected>20</option><option>50</option><option>100</option><option>200</option></select>
+    <label id="failBox"><input id="fail" type="checkbox">Show failed</label>
+  </div>
+  <p id="count"></p>
+  <div class="pager" data-k="w"><button data-d="-1">Previous Page</button><button data-d="1">Next Page</button></div>
+  <table><thead><tr id="cols"></tr></thead><tbody id="list"></tbody></table>
+  <div class="pager" data-k="w"><button data-d="-1">Previous Page</button><button data-d="1">Next Page</button></div>
+  </section>
+</div>
+</div>
+<div id="vOps" hidden>
+  <section class="card">
+    <h2>Operations</h2>
+    <div class="filters">
+      <label><input id="olive" type="checkbox" checked>Live</label>
+      <label><input id="ofail" type="checkbox">Show failed transactions</label>
+    </div>
+    <p id="omsg" class="sub" role="status"></p>
+    <div class="pager" data-k="o"><button data-d="-1">Previous Page</button><button data-d="1">Next Page</button></div>
+    <div id="oout"></div>
+    <div class="pager" data-k="o"><button data-d="-1">Previous Page</button><button data-d="1">Next Page</button></div>
+  </section>
+</div>
+<div id="vLedger" hidden>
+  <section class="card">
+    <h2>Analyze ledger</h2>
+    <form id="lf">
+      <label>Ledger<input id="lt" inputmode="numeric" placeholder="e.g. 30175398"></label>
+      <label>Ledgers before<input id="lb" inputmode="numeric" placeholder="2"></label>
+      <label>Ledgers after<input id="la" inputmode="numeric" placeholder="2"></label>
+      <button class="go" id="lgo">Analyze</button>
+    </form>
+    <p id="lmsg" role="status">Groups transactions by receiving address. Win = successful, Lose = failed.</p>
+  </section>
+  <div id="lout"></div>
+</div>
+<footer>Personal page, not affiliated with Pi Network. Data comes from the public Pi mainnet API. This page never needs your 24-word passphrase.</footer>
+</main>
+<script>
+'use strict';
+const HOSTS=['https://api.mainnet.minepi.com','https://api2.mainnet.minepi.com'];
+const EXP='https://blockexplorer.minepi.com/mainnet/';
+const $=id=>document.getElementById(id);
+let acc='',shown='',tabBefore='',info={},tab='payments',rows=[],cursors=[''],page=0,ended=true,seq=0;
+const LOCAL=['balances','signing','flags','data'];
+const FAILED=['payments','operations','transactions'];
+
+const store={
+  get(){try{const v=JSON.parse(localStorage.getItem('wallets'));return Array.isArray(v)?v.filter(isG):[]}catch(e){return[]}},
+  set(v){try{localStorage.setItem('wallets',JSON.stringify(v))}catch(e){}}
+};
+function isG(s){return typeof s==='string'&&/^G[A-Z2-7]{55}$/.test(s)}
+// Muxed address (M…): base32 of [version, 32-byte key, 8-byte id, CRC16]. Returns the parent G… address, or null.
+const B32='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+function crc16(b){let c=0;for(const x of b){c^=x<<8;for(let i=0;i<8;i++)c=(c&0x8000?c<<1^0x1021:c<<1)&0xffff}return c}
+function muxBytes(m){
+  if(typeof m!=='string'||!/^M[A-Z2-7]{68}$/.test(m))return null;
+  const b=[];let v=0,n=0;
+  for(const ch of m){v=v<<5|B32.indexOf(ch);n+=5;if(n>=8){n-=8;b.push(v>>n&255);v&=(1<<n)-1}}
+  if(v||b.length!==43||b[0]!==96||crc16(b.slice(0,41))!==(b[41]|b[42]<<8))return null;
+  return b;
+}
+// Mux number: unsigned 64-bit, so BigInt keeps every digit.
+const muxId=m=>{const b=muxBytes(m);return b?b.slice(33,41).reduce((a,x)=>a<<8n|BigInt(x),0n).toString():''};
+function parentOf(m){
+  const b=muxBytes(m);if(!b)return null;
+  let v=0,n=0;
+  const g=[48,...b.slice(1,33)],c=crc16(g);g.push(c&255,c>>8);
+  let out='';v=n=0;
+  for(const x of g){v=v<<8|x;n+=8;while(n>=5){n-=5;out+=B32[v>>n&31];v&=(1<<n)-1}}
+  return out;
+}
+const isAddr=s=>isG(s)||!!parentOf(s);
+const short=s=>s?s.slice(0,4)+'…'+s.slice(-4):'?';
+const pi=n=>(Math.round(n*1e7)/1e7).toLocaleString('en-US',{maximumFractionDigits:7});
+const when=s=>new Date(s).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'medium'});
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function say(t,err){$('msg').textContent=t;$('msg').className=err?'err':'';$('msg').hidden=!t}
+
+async function api(path){
+  let last;
+  for(const h of HOSTS){
+    const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
+    try{
+      const r=await fetch(h+path,{signal:c.signal});
+      if(r.ok)return await r.json();
+      last=new Error(r.status===404?'404':r.status===429?'429':'HTTP '+r.status);
+      if(r.status===404||r.status===400)throw Object.assign(last,{stop:true});
+    }catch(e){if(e.stop)throw e;last=e}
+    finally{clearTimeout(t)}
+  }
+  throw last;
+}
+function explain(e){
+  if(e.message==='404')return 'Wallet not found on mainnet (not activated, or wrong address).';
+  if(e.message==='429')return 'The API is limiting requests. Wait a moment, then press Reload.';
+  return 'Could not load data. Check your connection and try again.';
+}
+
+$('f').onsubmit=ev=>{
+  ev.preventDefault();
+  const raw=$('q').value.trim();
+  if(/\s/.test(raw)||/^S[A-Z2-7]{55}$/i.test(raw)){
+    $('q').value='';
+    return say('Input cleared: that looked like a passphrase or secret key. Never enter those on any site. Only the public address is needed.',true);
+  }
+  const g=raw.toUpperCase();
+  if(!isAddr(g))return say('Invalid address: enter a G… address (56 characters) or an M… sub-address (69 characters).',true);
+  go(g);
+};
+function go(g){if(location.hash.slice(1)===g)open(g);else location.hash=g}
+window.onhashchange=()=>{const g=location.hash.slice(1);if(isAddr(g))open(g)};
+
+async function open(g){
+  view('wallet');
+  const base=parentOf(g);shown=g;$('q').value=g;
+  $('note').hidden=!base;$('noteAddr').textContent=base?g:'';$('noteId').textContent=base?muxId(g):'';
+  if(base){g=base;if(!tabBefore)tabBefore=tab;tab='balances'}
+  else if(tabBefore){if(tab==='balances')tab=tabBefore;tabBefore=''}
+  acc=g;$('wallet').hidden=true;say('Loading…');
+  const my=++seq;
+  try{
+    const a=await api('/accounts/'+g);
+    if(my!==seq)return;
+    info=a;
+    $('addr').textContent=g;$('dom').textContent=a.home_domain||'';$('sub').textContent=a.subentry_count||0;
+    $('wallet').hidden=false;say('');drawSaved();load(0);
+  }catch(e){if(my===seq)say(explain(e),true)}
+}
+
+function pager(k,prev,next){
+  for(const b of document.querySelectorAll('[data-k='+k+'] button'))b.disabled=!(b.dataset.d==='1'?next:prev);
+}
+for(const e of document.querySelectorAll('.pager'))e.onclick=ev=>{
+  const d=+ev.target.dataset.d;if(!d)return;
+  if(e.dataset.k==='w')load(page+d);else loadOps(opage+d);
+  e.closest('section').scrollIntoView();
+};
+async function load(p){
+  const my=++seq;
+  if(p===0)cursors=[''];
+  const local=LOCAL.includes(tab);
+  for(const b of $('tabs').children){const on=b.dataset.t===tab;b.setAttribute('aria-pressed',on);if(on)$('head').textContent=b.textContent}
+  $('cols').replaceChildren(...VIEW[tab].cols.map(t=>el('th','',t)));
+  $('filters').hidden=local||tab==='locked';
+  $('dir').hidden=$('min').hidden=tab!=='payments';
+  $('failBox').hidden=!FAILED.includes(tab);
+  $('list').replaceChildren();for(const e of document.querySelectorAll('[data-k=w]'))e.hidden=local;pager('w',false,false);$('count').textContent='Loading…';
+  page=p;
+  if(local){rows=VIEW[tab].rows();ended=true;return draw()}
+  const lim=tab==='locked'?50:+$('lim').value;
+  let u=tab==='locked'?'/claimable_balances?claimant='+acc+'&':'/accounts/'+acc+'/'+tab+'?';
+  u+='limit='+lim+'&order=desc';
+  if(FAILED.includes(tab)&&$('fail').checked)u+='&include_failed=true';
+  if(tab==='payments')u+='&join=transactions';
+  if(cursors[p])u+='&cursor='+encodeURIComponent(cursors[p]);
+  try{
+    const got=(await api(u))._embedded.records;
+    if(my!==seq)return;
+    rows=got;ended=got.length<lim;
+    if(got.length)cursors[p+1]=got[got.length-1].paging_token;
+    draw();
+  }catch(e){if(my===seq){$('count').textContent=explain(e);pager('w',p>0,false)}}
+}
+
+const code=(o,p='')=>{const t=o[p+'asset_type'];return !t||t==='native'?'π':o[p+'asset_code']||t};
+const cano=a=>!a||a==='native'?'π':a.split(':')[0];
+function pay(r){
+  if(r.type==='create_account')return{from:r.funder,to:r.account,amt:r.starting_balance};
+  if(r.type==='account_merge')return{from:r.account,to:r.into,toM:r.into_muxed,amt:null};
+  return{from:r.from,to:r.to,toM:r.to_muxed,amt:r.amount};
+}
+function unlock(p){
+  if(!p||p.unconditional)return null;
+  if(p.not&&p.not.abs_before)return p.not.abs_before;
+  for(const x of p.and||[]){const u=unlock(x);if(u)return u}
+  return null;
+}
+function who(g){
+  if(g===acc)return el('span','pill',short(g));
+  if(!isAddr(g))return short(g);
+  const b=el('button','link',short(g));b.title=g;b.onclick=()=>go(g);return b;
+}
+function txLink(hash,text){
+  if(!hash)return '';
+  const a=el('a','',text||hash.slice(0,24)+'…');a.href=EXP+'transactions/'+hash;a.target='_blank';a.rel='noopener';return a;
+}
+function txInfo(r){
+  const t=r.transaction,a=[txLink(r.transaction_hash)];
+  if(!t)return a;
+  const line=(l,...v)=>{const d=el('div','sub',l+' ');d.append(...v);a.push(d)};
+  line('Fee:',pi(t.fee_charged/1e7)+' π');
+  line('Source:',who(t.source_account));
+  if(t.ledger){const b=el('button','link',String(t.ledger));b.title='Analyze this ledger';b.onclick=()=>{$('lt').value=t.ledger;view('ledger');runLedger()};line('Ledger:',b)}
+  if(t.fee_account&&t.fee_account!==t.source_account)line('Fee paid by:',who(t.fee_account));
+  return a;
+}
+const RTF=new Intl.RelativeTimeFormat('en',{numeric:'auto'});
+function ago(s){
+  if(!s)return '';
+  const d=(new Date(s)-Date.now())/1000,t=el('time');let txt='';
+  for(const [u,n] of [['year',31536000],['month',2592000],['day',86400],['hour',3600],['minute',60],['second',1]])
+    if(Math.abs(d)>=n||u==='second'){txt=RTF.format(Math.trunc(d/n),u);break}
+  t.dateTime=s;t.append(txt,el('small','',when(s)));return t;
+}
+const type=(r,ok)=>ok===false?[r.type,' ',el('span','fail','(failed)')]:r.type;
+function payText(r){
+  if(r.type==='create_account')return['Created Account ',who(r.account),' with balance '+pi(r.starting_balance)];
+  const p=pay(r),a=['Pay '+(p.amt==null?'all':pi(p.amt)+' '+code(r))+' to '];
+  if(p.toM)a.push(who(p.toM),' (a sub-address of ',who(p.to),')');else a.push(who(p.to));
+  return a;
+}
+function opText(r){
+  if(r.type==='payment'||r.type==='create_account'||r.type==='account_merge')return payText(r);
+  return r.amount?pi(r.amount)+' '+(r.asset?cano(r.asset):code(r)):'–';
+}
+const VIEW={
+  balances:{cols:['Asset','Balance','Limit'],rows:()=>info.balances||[],cells:r=>[code(r),pi(r.balance),r.limit?pi(r.limit):'']},
+  payments:{cols:['Account','Payment','Transaction','Type','Time'],cells:r=>[who(pay(r).from),payText(r),txInfo(r),type(r,r.transaction_successful),ago(r.created_at)]},
+  offers:{cols:['Offer','Sell','Buy','Price','Time'],cells:r=>[String(r.id),pi(r.amount)+' '+code(r.selling),code(r.buying),r.price,ago(r.last_modified_time)]},
+  trades:{cols:['Account','Sold','Counter account','Bought','Time'],cells:r=>[r.base_account?who(r.base_account):'pool',pi(r.base_amount)+' '+code(r,'base_'),r.counter_account?who(r.counter_account):'pool',pi(r.counter_amount)+' '+code(r,'counter_'),ago(r.ledger_close_time)]},
+  effects:{cols:['Account','Effect','Amount','Time'],cells:r=>[who(r.account),r.type,r.amount||r.starting_balance?pi(r.amount||r.starting_balance)+' '+(r.asset?cano(r.asset):code(r)):'',ago(r.created_at)]},
+  operations:{cols:['Account','Operation','Transaction','Type','Time'],cells:r=>[who(r.source_account),opText(r),txLink(r.transaction_hash),type(r,r.transaction_successful),ago(r.created_at)]},
+  transactions:{cols:['Account','Transaction','Operations','Fee','Memo','Time'],cells:r=>[who(r.source_account),r.successful===false?[txLink(r.hash),' ',el('span','fail','(failed)')]:txLink(r.hash),String(r.operation_count),pi(r.fee_charged/1e7)+' π',r.memo||'',ago(r.created_at)]},
+  signing:{cols:['Key','Weight','Type'],rows:()=>info.signers||[],cells:r=>[who(r.key),String(r.weight),r.type]},
+  flags:{cols:['Flag','Value'],rows:()=>Object.entries(info.flags||{}),cells:r=>[r[0],String(r[1])]},
+  data:{cols:['Key','Value (base64)'],rows:()=>Object.entries(info.data||{}),cells:r=>[r[0],String(r[1])]},
+  locked:{cols:['Amount','Status','Unlocks','Sponsor'],cells:r=>{
+    const c=(r.claimants||[]).find(x=>x.destination===acc),u=c&&unlock(c.predicate);
+    return[pi(r.amount)+' '+cano(r.asset),u?(new Date(u)>new Date()?'Locked':'Unlocked'):'–',u?ago(u):'–',r.sponsor?who(r.sponsor):''];
+  }}
+};
+function draw(){
+  const v=VIEW[tab],dir=$('dir').value,min=parseFloat($('min').value)||0;
+  const show=tab!=='payments'?rows:rows.filter(r=>{const p=pay(r);return(!dir||(dir==='in'?p.to:p.from)===acc)&&(!min||+p.amt>=min)});
+  $('list').replaceChildren(...show.map(r=>{
+    const tr=el('tr',tab==='payments'&&Date.now()-new Date(r.created_at)>=864e5?'old':'');
+    v.cells(r).forEach((c,i)=>{const td=el('td'),w=el('span');td.dataset.l=v.cols[i];w.append(...(Array.isArray(c)?c:[c??'']));td.append(w);tr.append(td)});
+    return tr;
+  }));
+  $('count').textContent=!rows.length?(page?'No more data.':'Nothing here yet.'):(show.length===rows.length?rows.length+' rows':show.length+' of '+rows.length+' rows on this page match')+(page||!ended?' · page '+(page+1):'');
+  pager('w',page>0,!ended);
+}
+
+// ---- live operations, newest first
+const OPS=20,EVERY=5000;
+let opage=0,ocur=[''],oseq=0,otimer=0;
+function pill(g){const b=el('button','pill',short(g));b.title=g;b.onclick=()=>go(g);return b}
+const opLine=r=>['payment','create_account','account_merge'].includes(r.type)?payText(r):'Operation '+r.type;
+async function loadOps(p,quiet){
+  const my=++oseq;clearTimeout(otimer);
+  if(p===0)ocur=[''];
+  opage=p;
+  if(!quiet){$('omsg').textContent='Loading…';pager('o',false,false)}
+  try{
+    const got=(await api('/operations?limit='+OPS+'&order=desc'+($('ofail').checked?'&include_failed=true':'')+(ocur[p]?'&cursor='+encodeURIComponent(ocur[p]):'')))._embedded.records;
+    if(my!==oseq)return;
+    if(got.length)ocur[p+1]=got[got.length-1].paging_token;
+    $('oout').replaceChildren(table(['Account','Operation','Transaction','Type','Time'],got.map(r=>[pill(r.source_account),opLine(r),txLink(r.transaction_hash,r.transaction_hash.slice(0,16)+'…'),type(r,r.transaction_successful),ago(r.created_at)])));
+    pager('o',p>0,got.length===OPS);
+    $('omsg').textContent=p?'Page '+(p+1)+' · live updates paused, go back to page 1 to resume':$('olive').checked?'Live · updated '+new Date().toLocaleTimeString('en-GB'):'Paused';
+  }catch(e){
+    if(my!==oseq)return;
+    $('omsg').textContent=explain(e);pager('o',p>0,false);
+  }
+  schedule();
+}
+function schedule(){
+  clearTimeout(otimer);
+  if(opage===0&&$('olive').checked&&!$('vOps').hidden&&!document.hidden)otimer=setTimeout(()=>loadOps(0,true),EVERY);
+}
+$('olive').onchange=()=>{if($('olive').checked)loadOps(0,true);else{clearTimeout(otimer);oseq++;$('omsg').textContent='Paused'}};
+$('ofail').onchange=()=>loadOps(0);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(otimer);else if(!$('vOps').hidden&&opage===0&&$('olive').checked)loadOps(0,true)});
+
+function view(v){
+  $('vWallet').hidden=v!=='wallet';$('vLedger').hidden=v!=='ledger';$('vOps').hidden=v!=='ops';
+  clearTimeout(otimer);oseq++;
+  for(const b of $('nav').children)b.setAttribute('aria-pressed',b.dataset.v===v);
+  scrollTo(0,0);
+  if(v==='ops')loadOps(0);
+}
+$('nav').onclick=e=>{if(e.target.dataset.v)view(e.target.dataset.v)};
+
+// ---- ledger analysis: same rules as analyze.py
+const MAX_LEDGERS=100,MAX_RECORDS=5000;
+let lseq=0;
+const RECV=[['payment','to'],['path_payment_strict_receive','to'],['path_payment_strict_send','to'],['create_account','account'],['account_merge','into']];
+const opLabel=t=>(t||'').split('_').filter(Boolean).map(x=>x[0].toUpperCase()+x.slice(1).toLowerCase()).join('')||'Unknown';
+function txKey(ops){
+  for(const [t,k] of RECV)for(const o of ops)if(o.type===t&&(o[k+'_muxed']||o[k]))return o[k+'_muxed']||o[k];
+  return ops.length?opLabel(ops[0].type):'NoOperation';
+}
+function payFrom(ops){const o=ops.find(x=>x.type==='payment');return o?o.from_muxed||o.from||o.source_account||'':''}
+function ledgerRows(ld){
+  const by={};for(const o of ld.ops)(by[o.transaction_hash]??=[]).push(o);
+  return ld.txs.map((t,i)=>{const ops=by[t.hash]||[];return{order:i+1,hash:t.hash,ledger:ld.seq,source:t.source_account,key:txKey(ops),types:[...new Set(ops.map(o=>o.type))].join(' + ')||'—',ok:!!t.successful,fee:+t.fee_charged||0,target:payFrom(ops)}});
+}
+function ledgerSummary(lds){
+  const m=new Map();
+  for(const ld of lds)for(const r of ledgerRows(ld)){
+    if(!m.has(r.key))m.set(r.key,{key:r.key,fee:0,total:0,win:0,lose:0,wl:new Set(),ll:new Set()});
+    const g=m.get(r.key);g.total++;g.fee+=r.fee;
+    if(r.ok){g.win++;g.wl.add(r.ledger)}else{g.lose++;g.ll.add(r.ledger)}
+  }
+  return [...m.values()].sort((a,b)=>b.total-a.total||(a.key<b.key?-1:1));
+}
+async function collect(path,my){
+  let out=[],cur='';
+  while(out.length<MAX_RECORDS){
+    const got=(await api(path+'?include_failed=true&order=asc&limit=200'+(cur?'&cursor='+encodeURIComponent(cur):'')))._embedded.records;
+    if(my!==lseq)return out;
+    out=out.concat(got);if(got.length<200)return out;
+    cur=got[got.length-1].paging_token;
+  }
+  out.capped=true;return out;
+}
+const lsay=(t,err)=>{$('lmsg').textContent=t;$('lmsg').className=err?'err':''};
+async function runLedger(){
+  const num=(id,d)=>{const v=$(id).value.trim();return v===''?d:/^\d+$/.test(v)?+v:NaN};
+  const target=num('lt',NaN),b=num('lb',2),a=num('la',2);
+  if(!(target>=1))return lsay('Ledger must be a positive integer.',true);
+  if(isNaN(b)||isNaN(a))return lsay('Ledgers before/after must be whole numbers, 0 or more.',true);
+  if(b+1+a>MAX_LEDGERS)return lsay('At most '+MAX_LEDGERS+' ledgers per analysis.',true);
+  const my=++lseq,lds=[],missing=[],from=Math.max(1,target-b),to=target+a;let capped=false;
+  $('lgo').disabled=true;$('lout').replaceChildren();
+  try{
+    for(let q=from;q<=to;q++){
+      lsay('Loading ledger '+(q-from+1)+' of '+(to-from+1)+'…');
+      let head;
+      try{head=await api('/ledgers/'+q)}catch(e){if(e.message==='404'){missing.push(q);continue}throw e}
+      const [txs,ops]=await Promise.all([collect('/ledgers/'+q+'/transactions',my),collect('/ledgers/'+q+'/operations',my)]);
+      if(my!==lseq)return;
+      capped=capped||txs.capped||ops.capped;
+      txs.sort((x,y)=>{const p=BigInt(x.paging_token),z=BigInt(y.paging_token);return p<z?-1:p>z?1:0});
+      lds.push({seq:q,at:head.closed_at,txs,ops});
+    }
+    showLedger(target,lds);
+    lsay('Loaded '+lds.length+' ledgers'+(lds.length?': '+lds[0].seq+' → '+lds[lds.length-1].seq:'')+'.'+(missing.length?' Not found / not closed yet: '+missing.join(', ')+'.':'')+(capped?' Some ledgers have more than '+MAX_RECORDS+' records, so counts are partial.':''));
+  }catch(e){if(my===lseq)lsay(explain(e),true)}
+  finally{if(my===lseq)$('lgo').disabled=false}
+}
+$('lf').onsubmit=e=>{e.preventDefault();runLedger()};
+function fold(short,full){if(short===full)return full;const d=el('details');d.append(el('summary','',short),full);return d}
+function addr(k){return isAddr(k)?who(k):k||''}
+function seqs(set){const a=[...set].sort((x,y)=>x-y);return a.length?fold(a.slice(0,4).join(', ')+(a.length>4?' … (+'+(a.length-4)+')':''),a.join(', ')):'—'}
+function table(cols,data){
+  const t=el('table'),h=el('tr'),b=el('tbody'),th=el('thead');
+  h.append(...cols.map(c=>el('th','',c)));th.append(h);
+  for(const row of data){const tr=el('tr');row.forEach((c,i)=>{const td=el('td'),x=el('span');td.dataset.l=cols[i];x.append(...(Array.isArray(c)?c:[c??'']));td.append(x);tr.append(td)});b.append(tr)}
+  t.append(th,b);return t;
+}
+const csvRows=sum=>[['Address','Fee (Pi)','Total TX','Win TX','Lose TX','Status','Win ledger','Lose ledger'],...sum.map(g=>[g.key,String(g.fee/1e7),g.total,g.win,g.lose,g.win?'Win':'Lose',[...g.wl].sort((x,y)=>x-y).join(', '),[...g.ll].sort((x,y)=>x-y).join(', ')])];
+function exportCsv(sum,target){
+  const txt='\ufeff'+csvRows(sum).map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const a=el('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv'}));a.download='analyze_ledger_'+target+'.csv';
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+function showLedger(target,lds){
+  const sum=ledgerSummary(lds),t=lds.find(l=>l.seq===target),det=t?ledgerRows(t):[],res=(ok,y,n)=>el('span',ok?'win':'fail',ok?y:n);
+  const s1=el('section','card'),h1=el('h2','','Summary by receiving address'),x=el('button','','Export CSV');
+  x.onclick=()=>exportCsv(sum,target);h1.append(x);
+  s1.append(h1,table(['Address','Fee (Pi)','Total TX','Win TX','Lose TX','Status','Win ledger','Lose ledger'],sum.map(g=>[addr(g.key),pi(g.fee/1e7),String(g.total),String(g.win),String(g.lose),res(g.win,'Win','Lose'),seqs(g.wl),seqs(g.ll)])));
+  const s2=el('section','card');
+  s2.append(el('h2','','Transactions in ledger '+target+' ('+det.length+', in processing order)'));
+  if(t)s2.append(el('div','sub','Closed '+when(t.at)));
+  s2.append(table(['#','Tx hash','Source','Op type','Receiver / type','Result','Fee (Pi)','From'],det.map(r=>[String(r.order),txLink(r.hash,r.hash.slice(0,8)+'…'),addr(r.source),r.types,addr(r.key),res(r.ok,'OK','FAILED'),pi(r.fee/1e7),addr(r.target)])));
+  $('lout').replaceChildren(s1,s2);
+}
+
+function drawSaved(){
+  const s=store.get();
+  $('saved').replaceChildren(...s.map(g=>{const b=el('button','',short(g));b.title=g;b.onclick=()=>go(g);return b}));
+  $('save').textContent=s.includes(acc)?'Unsave':'Save wallet';
+}
+$('save').onclick=()=>{const s=store.get();store.set(s.includes(acc)?s.filter(x=>x!==acc):[...s,acc]);drawSaved()};
+$('copy').onclick=async()=>{let t='Copied';try{await navigator.clipboard.writeText(acc)}catch(e){t='Copy failed'}$('copy').textContent=t;setTimeout(()=>$('copy').textContent='Copy address',1500)};
+$('reload').onclick=()=>{const t=tab;open(shown);tab=t};
+$('tabs').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;load(0)}};
+$('dir').onchange=$('min').oninput=()=>draw();
+$('lim').onchange=$('fail').onchange=()=>load(0);
+view('wallet');drawSaved();
+if(isAddr(location.hash.slice(1)))open(location.hash.slice(1));
+</script>
+</body>
+</html>
