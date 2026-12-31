@@ -130,6 +130,7 @@ td>span{min-width:0}
   <div class="card tabs" id="tabs">
     <button data-t="balances">Balances</button>
     <button data-t="payments">Payments</button>
+    <button data-t="source">Source TX</button>
     <button data-t="offers">Offers</button>
     <button data-t="trades">Trades</button>
     <button data-t="effects">Effects</button>
@@ -191,7 +192,8 @@ const EXP='https://blockexplorer.minepi.com/mainnet/';
 const $=id=>document.getElementById(id);
 let acc='',shown='',tabBefore='',info={},tab='payments',rows=[],cursors=[''],page=0,ended=true,seq=0;
 const LOCAL=['balances','signing','flags','data'];
-const FAILED=['payments','operations','transactions'];
+const BLUR=['payments','source'];
+const FAILED=['payments','source','operations','transactions'];
 
 const store={
   get(){try{const v=JSON.parse(localStorage.getItem('wallets'));return Array.isArray(v)?v.filter(isG):[]}catch(e){return[]}},
@@ -284,6 +286,48 @@ for(const e of document.querySelectorAll('.pager'))e.onclick=ev=>{
   if(e.dataset.k==='w')load(page+d);else loadOps(opage+d);
   e.closest('section').scrollIntoView();
 };
+// The API cannot filter by source account, so walk the wallet's transactions and keep the ones it sent as source.
+const SCAN_PAGES=10,LOOKUPS=200,BATCH=8;
+const SEND=['payment','path_payment_strict_send','path_payment_strict_receive','create_account'];
+const amounts=new Map(); // tx hash -> {n,unit}, or null when no operation has an amount
+// Last send wins. Without a send, use the last claimable balance. Otherwise null.
+async function txAmount(hash){
+  if(amounts.has(hash))return amounts.get(hash);
+  const ops=(await api('/transactions/'+hash+'/operations?limit=200&order=asc&include_failed=true'))._embedded.records;
+  let v=null;
+  const send=ops.findLast(o=>SEND.includes(o.type)),cb=ops.findLast(o=>o.type==='create_claimable_balance'||o.type==='claim_claimable_balance');
+  if(send)v={n:+(send.amount||send.starting_balance),unit:code(send)};
+  else if(cb&&cb.amount)v={n:+cb.amount,unit:cano(cb.asset)};
+  else if(cb){ // a claim carries no amount: read it from its effects, or from the balance if it was never claimed
+    const e=(await api('/operations/'+cb.id+'/effects?limit=200'))._embedded.records.find(x=>x.type==='claimable_balance_claimed');
+    let b=e;
+    if(!b)try{b=await api('/claimable_balances/'+cb.balance_id)}catch(x){if(x.message!=='404')throw x}
+    if(b)v={n:+b.amount,unit:cano(b.asset)};
+  }
+  amounts.set(hash,v);return v;
+}
+async function scanSource(cur,lim,min,my){
+  const out=[];let seen=0,looked=0;
+  for(let i=0;i<SCAN_PAGES;i++){
+    const got=(await api('/accounts/'+acc+'/transactions?limit=200&order=desc'+($('fail').checked?'&include_failed=true':'')+(cur?'&cursor='+encodeURIComponent(cur):'')))._embedded.records;
+    if(my!==seq)return null;
+    const last=got.length<200;let k=0;
+    while(k<got.length){
+      // take the next few source transactions, look up their amounts together, then keep them in order
+      const part=[];let e=k;
+      while(e<got.length&&part.length<Math.min(BATCH,lim-out.length)){if(got[e].source_account===acc)part.push(got[e]);e++}
+      const am=await Promise.all(part.map(t=>txAmount(t.hash)));
+      if(my!==seq)return null;
+      part.forEach((t,x)=>{t.amt=am[x];if(!(min>0)||(t.amt&&t.amt.n>=min))out.push(t)});
+      looked+=part.length;seen+=e-k;k=e;cur=got[k-1].paging_token;
+      const ended=last&&k===got.length;
+      if(ended||out.length>=lim||(min>0&&looked>=LOOKUPS))return{out,cur,seen,ended};
+      $('count').textContent='Loading… checked '+seen+' transactions, found '+out.length;
+    }
+    if(last)return{out,cur,seen,ended:true};
+  }
+  return{out,cur,seen,ended:false};
+}
 async function load(p){
   const my=++seq;
   if(p===0)cursors=[''];
@@ -291,8 +335,8 @@ async function load(p){
   for(const b of $('tabs').children){const on=b.dataset.t===tab;b.setAttribute('aria-pressed',on);if(on)$('head').textContent=b.textContent}
   $('cols').replaceChildren(...VIEW[tab].cols.map(t=>el('th','',t)));
   $('filters').hidden=local||tab==='locked';
-  $('dir').hidden=$('min').hidden=tab!=='payments';
-  $('failBox').hidden=!FAILED.includes(tab);$('blurBox').hidden=tab!=='payments';
+  $('dir').hidden=tab!=='payments';$('min').hidden=!BLUR.includes(tab);
+  $('failBox').hidden=!FAILED.includes(tab);$('blurBox').hidden=!BLUR.includes(tab);
   $('tbl').className=tab==='payments'||tab==='operations'?'five':'';
   $('list').replaceChildren();for(const e of document.querySelectorAll('[data-k=w]'))e.hidden=local;pager('w',false,false);$('count').textContent='Loading…';
   page=p;
@@ -304,6 +348,12 @@ async function load(p){
   if(tab==='payments')u+='&join=transactions';
   if(cursors[p])u+='&cursor='+encodeURIComponent(cursors[p]);
   try{
+    if(tab==='source'){
+      const g=await scanSource(cursors[p],lim,parseFloat($('min').value)||0,my);if(!g)return;
+      rows=g.out;ended=g.ended;cursors[p+1]=g.cur;draw();
+      $('count').textContent+=' · checked '+g.seen+' transactions'+(!ended&&rows.length<lim?', press Next Page to keep looking':'');
+      return;
+    }
     const got=(await api(u))._embedded.records;
     if(my!==seq)return;
     rows=got;ended=got.length<lim;
@@ -371,6 +421,13 @@ const VIEW={
   trades:{cols:['Account','Sold','Counter account','Bought','Time'],cells:r=>[r.base_account?who(r.base_account):'pool',pi(r.base_amount)+' '+code(r,'base_'),r.counter_account?who(r.counter_account):'pool',pi(r.counter_amount)+' '+code(r,'counter_'),ago(r.ledger_close_time)]},
   effects:{cols:['Account','Effect','Amount','Time'],cells:r=>[who(r.account),r.type,r.amount||r.starting_balance?pi(r.amount||r.starting_balance)+' '+(r.asset?cano(r.asset):code(r)):'',ago(r.created_at)]},
   operations:{cols:['Account','Operation','Transaction','Type','Time'],cells:r=>[who(r.source_account),opText(r),txLink(r.transaction_hash),type(r,r.transaction_successful),ago(r.created_at)]},
+  source:{cols:['Transaction','Operations','Amount','Fee','Memo','Time'],cells:r=>{
+    const a=[txLink(r.hash)],b=el('button','link',String(r.ledger)),d=el('div','sub','Ledger: ');
+    if(r.successful===false)a.push(' ',el('span','fail','(failed)'));
+    b.title='Analyze this ledger';b.onclick=()=>{$('lt').value=r.ledger;view('ledger');runLedger()};d.append(b);a.push(d);
+    if(r.fee_account&&r.fee_account!==r.source_account){const f=el('div','sub','Fee paid by: ');f.append(who(r.fee_account));a.push(f)}
+    return[a,String(r.operation_count),r.amt?pi(r.amt.n)+' '+r.amt.unit:'None',pi(r.fee_charged/1e7)+' π',r.memo||'–',ago(r.created_at)];
+  }},
   transactions:{cols:['Account','Transaction','Operations','Fee','Memo','Time'],cells:r=>[who(r.source_account),r.successful===false?[txLink(r.hash),' ',el('span','fail','(failed)')]:txLink(r.hash),String(r.operation_count),pi(r.fee_charged/1e7)+' π',r.memo||'',ago(r.created_at)]},
   signing:{cols:['Key','Weight','Type'],rows:()=>info.signers||[],cells:r=>[who(r.key),String(r.weight),r.type]},
   flags:{cols:['Flag','Value'],rows:()=>Object.entries(info.flags||{}),cells:r=>[r[0],String(r[1])]},
@@ -384,11 +441,11 @@ function draw(){
   const v=VIEW[tab],dir=$('dir').value,min=parseFloat($('min').value)||0;
   const show=tab!=='payments'?rows:rows.filter(r=>{const p=pay(r);return(!dir||(dir==='in'?p.to:p.from)===acc)&&(!min||+p.amt>=min)});
   $('list').replaceChildren(...show.map(r=>{
-    const tr=el('tr',tab==='payments'&&$('blur').checked&&Date.now()-new Date(r.created_at)>=864e5?'old':'');
+    const tr=el('tr',BLUR.includes(tab)&&$('blur').checked&&Date.now()-new Date(r.created_at)>=864e5?'old':'');
     v.cells(r).forEach((c,i)=>{const td=el('td'),w=el('span');td.dataset.l=v.cols[i];w.append(...(Array.isArray(c)?c:[c??'']));td.append(w);tr.append(td)});
     return tr;
   }));
-  $('count').textContent=!rows.length?(page?'No more data.':'Nothing here yet.'):(show.length===rows.length?rows.length+' rows':show.length+' of '+rows.length+' rows on this page match')+(page||!ended?' · page '+(page+1):'');
+  $('count').textContent=!rows.length?(page?'No more data.':tab==='source'&&parseFloat($('min').value)>0?'No matching transactions.':'Nothing here yet.'):(show.length===rows.length?rows.length+' rows':show.length+' of '+rows.length+' rows on this page match')+(page||!ended?' · page '+(page+1):'');
   pager('w',page>0,!ended);
 }
 
@@ -528,7 +585,9 @@ $('copy').onclick=async()=>{const b=$('copy');let t='Copied';try{await navigator
 $('blur').onchange=()=>draw();
 $('reload').onclick=()=>{const t=tab;open(shown);tab=t};
 $('tabs').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;load(0)}};
-$('dir').onchange=$('min').oninput=()=>draw();
+$('dir').onchange=()=>draw();
+let minT=0;
+$('min').oninput=()=>{clearTimeout(minT);if(tab==='source')minT=setTimeout(()=>{if(tab==='source')load(0)},600);else draw()};
 $('lim').onchange=$('fail').onchange=()=>load(0);
 view('wallet');drawSaved();
 if(isAddr(location.hash.slice(1)))open(location.hash.slice(1));
