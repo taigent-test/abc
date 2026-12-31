@@ -81,7 +81,6 @@ time{display:block}
 tr.old td{opacity:.7}
 @media(min-width:900px){.five{table-layout:fixed}.five th:nth-child(1){width:11.1%}.five th:nth-child(2){width:32.5%}.five th:nth-child(3){width:28.6%}.five th:nth-child(4){width:16.7%}}
 tr:not(.old)+tr.old{border-top:3px solid #8b8f99}
-button.pill{border:0;min-height:28px;padding:2px 12px}
 #lf{flex-wrap:wrap;align-items:end;gap:12px;margin-top:16px}
 #lf label{display:block;flex:1 1 130px;font-weight:600;font-size:.9rem}
 #lf input{display:block;width:100%;border-radius:8px;padding:0 12px;margin-top:4px;font-weight:400}
@@ -259,7 +258,17 @@ $('f').onsubmit=ev=>{
   go(g);
 };
 function go(g){if(location.hash.slice(1)===g)open(g);else location.hash=g}
-window.onhashchange=()=>{const g=location.hash.slice(1);if(isAddr(g))open(g)};
+// Links are real addresses (#G…, #M…, #ledger/123), so they can be opened in a new tab.
+function route(){
+  const h=location.hash.slice(1),l=/^ledger\/(\d+)$/.exec(h);
+  if(isAddr(h))open(h);
+  else if(l){$('lt').value=l[1];view('ledger');runLedger()}
+}
+window.onhashchange=route;
+document.addEventListener('click',e=>{ // a link to the address already shown fires no hashchange
+  const a=e.target.closest('a[href^="#"]');
+  if(a&&e.button===0&&!(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)&&a.getAttribute('href')===location.hash){e.preventDefault();route()}
+});
 
 async function open(g){
   view('wallet');
@@ -378,8 +387,9 @@ function unlock(p){
 function who(g){
   if(g===acc)return el('span','pill',short(g));
   if(!isAddr(g))return short(g);
-  const b=el('button','link',short(g));b.title=g;b.onclick=()=>go(g);return b;
+  const a=el('a','link',short(g));a.title=g;a.href='#'+g;return a;
 }
+function ledgerLink(n){const a=el('a','link',String(n));a.title='Analyze this ledger';a.href='#ledger/'+n;return a}
 function txLink(hash,text){
   if(!hash)return '';
   const a=el('a','',text||hash.slice(0,24)+'…');a.href=EXP+'transactions/'+hash;a.target='_blank';a.rel='noopener';return a;
@@ -391,7 +401,7 @@ function txInfo(r){
   if(t.memo)line('Memo:',t.memo);
   line('Fee:',pi(t.fee_charged/1e7)+' π');
   line('Source:',who(t.source_account));
-  if(t.ledger){const b=el('button','link',String(t.ledger));b.title='Analyze this ledger';b.onclick=()=>{$('lt').value=t.ledger;view('ledger');runLedger()};line('Ledger:',b)}
+  if(t.ledger)line('Ledger:',ledgerLink(t.ledger))
   if(t.fee_account&&t.fee_account!==t.source_account)line('Fee paid by:',who(t.fee_account));
   return a;
 }
@@ -422,9 +432,9 @@ const VIEW={
   effects:{cols:['Account','Effect','Amount','Time'],cells:r=>[who(r.account),r.type,r.amount||r.starting_balance?pi(r.amount||r.starting_balance)+' '+(r.asset?cano(r.asset):code(r)):'',ago(r.created_at)]},
   operations:{cols:['Account','Operation','Transaction','Type','Time'],cells:r=>[who(r.source_account),opText(r),txLink(r.transaction_hash),type(r,r.transaction_successful),ago(r.created_at)]},
   source:{cols:['Transaction','Operations','Amount','Fee','Memo','Time'],cells:r=>{
-    const a=[txLink(r.hash)],b=el('button','link',String(r.ledger)),d=el('div','sub','Ledger: ');
+    const a=[txLink(r.hash)],d=el('div','sub','Ledger: ');
     if(r.successful===false)a.push(' ',el('span','fail','(failed)'));
-    b.title='Analyze this ledger';b.onclick=()=>{$('lt').value=r.ledger;view('ledger');runLedger()};d.append(b);a.push(d);
+    d.append(ledgerLink(r.ledger));a.push(d);
     if(r.fee_account&&r.fee_account!==r.source_account){const f=el('div','sub','Fee paid by: ');f.append(who(r.fee_account));a.push(f)}
     return[a,String(r.operation_count),r.amt?pi(r.amt.n)+' '+r.amt.unit:'None',pi(r.fee_charged/1e7)+' π',r.memo||'–',ago(r.created_at)];
   }},
@@ -452,7 +462,7 @@ function draw(){
 // ---- live operations, newest first
 const OPS=20,EVERY=5000;
 let opage=0,ocur=[''],oseq=0,otimer=0;
-function pill(g){const b=el('button','pill',short(g));b.title=g;b.onclick=()=>go(g);return b}
+function pill(g){const a=el('a','pill',short(g));a.title=g;a.href='#'+g;return a}
 const opLine=r=>['payment','create_account','account_merge'].includes(r.type)?payText(r):'Operation '+r.type;
 async function loadOps(p,quiet){
   const my=++oseq;clearTimeout(otimer);
@@ -590,7 +600,7 @@ let minT=0;
 $('min').oninput=()=>{clearTimeout(minT);if(tab==='source')minT=setTimeout(()=>{if(tab==='source')load(0)},600);else draw()};
 $('lim').onchange=$('fail').onchange=()=>load(0);
 view('wallet');drawSaved();
-if(isAddr(location.hash.slice(1)))open(location.hash.slice(1));
+route();
 </script>
 </body>
 </html>
